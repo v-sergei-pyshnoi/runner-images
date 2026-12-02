@@ -3,6 +3,10 @@ build {
   name = "windows-2025-vs2026"
 
   provisioner "powershell" {
+    scripts = ["${path.root}/../scripts/build/Start-Diagnostics.ps1"]
+  }
+
+  provisioner "powershell" {
     inline = [
       "New-Item -Path ${var.image_folder} -ItemType Directory -Force",
       "New-Item -Path ${var.temp_dir} -ItemType Directory -Force"
@@ -74,6 +78,11 @@ build {
     ]
   }
 
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-base-config"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
+  }
+
   provisioner "windows-restart" {
     check_registry        = true
     restart_check_command = "powershell -command \"& {while ( (Get-WindowsOptionalFeature -Online -FeatureName Containers -ErrorAction SilentlyContinue).State -ne 'Enabled' ) { Start-Sleep 30; Write-Output 'InProgress' }}\""
@@ -95,6 +104,11 @@ build {
     ]
   }
 
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-docker"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
+  }
+
   provisioner "windows-restart" {
     restart_timeout = "30m"
   }
@@ -108,6 +122,11 @@ build {
       "${path.root}/../scripts/build/Install-KubernetesTools.ps1"
     ]
     valid_exit_codes  = [0, 3010]
+  }
+
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-visual-studio"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
   }
 
   provisioner "windows-restart" {
@@ -131,9 +150,19 @@ build {
   }
 
   provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-wix-azcli-java"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
+  }
+
+  provisioner "powershell" {
     execution_policy = "remotesigned"
     environment_vars = ["IMAGE_FOLDER=${var.image_folder}", "TEMP_DIR=${var.temp_dir}"]
     scripts          = ["${path.root}/../scripts/build/Install-ServiceFabricSDK.ps1"]
+  }
+
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-service-fabric"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
   }
 
   provisioner "windows-restart" {
@@ -190,6 +219,11 @@ build {
   }
 
   provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-toolset-block"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
+  }
+
+  provisioner "powershell" {
     elevated_password = "${var.install_password}"
     elevated_user     = "${var.install_user}"
     environment_vars  = ["IMAGE_FOLDER=${var.image_folder}", "TEMP_DIR=${var.temp_dir}"]
@@ -201,6 +235,11 @@ build {
       "${path.root}/../scripts/build/Configure-Shell.ps1",
       "${path.root}/../scripts/build/Configure-DeveloperMode.ps1"
     ]
+  }
+
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=after-postgres-updates"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
   }
 
   provisioner "windows-restart" {
@@ -253,6 +292,11 @@ build {
       "${path.root}/../scripts/build/Post-Build-Validation.ps1"
     ]
     skip_clean       = true
+  }
+
+  provisioner "powershell" {
+    environment_vars = ["DIAG_LABEL=final-before-sysprep", "DIAG_FINAL=true"]
+    scripts          = ["${path.root}/../scripts/build/Dump-Diagnostics.ps1"]
   }
 
   provisioner "windows-restart" {
