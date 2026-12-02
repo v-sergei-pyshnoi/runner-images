@@ -25,6 +25,14 @@ $noProfile = Measure-Command { powershell.exe -NoProfile -NonInteractive -Comman
 $listModule = Measure-Command { Get-Module -ListAvailable -Name PowerHTML | Out-Null }
 Write-Host ("new session with profile={0:N1}s, -NoProfile={1:N1}s, Get-Module -ListAvailable PowerHTML={2:N1}s" -f $withProfile.TotalSeconds, $noProfile.TotalSeconds, $listModule.TotalSeconds)
 
+Write-Host '--- PowerShell modules ---'
+$moduleScan = Measure-Command { $allModules = @(Get-Module -ListAvailable) }
+Write-Host ("Get-Module -ListAvailable: {0} modules in {1:N1}s; PSModulePath entries={2}" -f $allModules.Count, $moduleScan.TotalSeconds, (($env:PSModulePath -split ';').Count))
+if ($env:DIAG_MODULES -eq 'true') {
+    Get-InstalledModule -ErrorAction SilentlyContinue | Sort-Object Name |
+        ForEach-Object { Write-Host ("  installed: {0} {1}" -f $_.Name, $_.Version) }
+}
+
 Write-Host '--- PowerShell sessions started since last dump (sessions.log) ---'
 $sessionsFile = Join-Path $diagDir 'sessions.log'
 if (Test-Path $sessionsFile) {
